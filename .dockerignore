@@ -1,0 +1,9 @@
+.git
+.venv
+data/pdfs
+scripts
+osym_2026_2.html
+start.sh
+README.md
+.DS_Store
+__pycache__

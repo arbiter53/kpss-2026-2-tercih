@@ -18,6 +18,14 @@ python3 -m http.server 8765
 ```
 Ardından tarayıcıda `http://localhost:8765/` adresini açın.
 
+## Coolify ile Yayınlama (GitHub Üzerinden)
+Depoda `Dockerfile` ve gzip sıkıştırmalı `nginx.conf` hazırdır (JSON dosyalarını ~10 kat küçültür):
+1. Depoyu GitHub'a pushlayın (`main` dalı).
+2. Coolify'da **+ New Resource → Application → Public/Private Repository (GitHub)** seçip bu depoyu bağlayın.
+3. **Build Pack** olarak **`Dockerfile`** seçin (**Port Exposes: `80`**).
+   *(Alternatif olarak Build Pack: **Static** seçip Publish Directory alanını boş bırakarak da yayınlayabilirsiniz.)*
+4. Domaininizi tanımlayıp **Deploy** butonuna basın.
+
 ## GitHub Pages ile Yayınlama
 1. Depoyu GitHub'a yükleyin (`main` dalı).
 2. GitHub depo ayarlarından **Settings → Pages → Build and deployment** bölümünde **Source: Deploy from a branch**, **Branch: main / (root)** seçin.
