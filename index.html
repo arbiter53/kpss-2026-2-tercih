@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KPSS-2026/2 Merkezi Atama Tercih Sistemi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>
+          KPSS-2026/2 Tercih Sistemi
+          <span class="pill-live">17–24 Aralık 2026</span>
+        </h1>
+        <p>ÖSYM Resmi Kılavuz • Nitelik Kodları • Özel Koşullar • 2026/1, 2025/2, 2025/1 Taban Puan Karşılaştırması</p>
+      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="finder">Kadro &amp; Tercih Bulucu</button>
+        <button class="nav-tab" data-tab="mylist">
+          Tercih Listem <span class="nav-badge" id="nav-list-count">0/30</span>
+        </button>
+        <button class="nav-tab" data-tab="codes">Nitelik &amp; Özel Koşul Sözlüğü</button>
+        <button class="nav-tab" data-tab="archive">Önceki Taban Puanlar Arşivi</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="loading-banner" class="alert alert-info">
+      Veriler yükleniyor... (KPSS-2026/2 kadroları, nitelik kodları ve geçmiş atama puanları)
+    </div>
+
+    <!-- TAB 1: FINDER -->
+    <section id="tab-finder" class="hidden">
+      <div class="layout-grid">
+        <!-- Sidebar: Candidate Profile -->
+        <aside class="card sidebar">
+          <div class="card-header">
+            <h2>Aday Profilim</h2>
+            <button class="btn-link" id="reset-profile-btn" type="button">Sıfırla</button>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Öğrenim Düzeyi (KPSS Puan Türü)</label>
+              <div class="segmented" id="level-seg">
+                <button type="button" class="seg-btn" data-level="ortaogretim">Ortaöğretim</button>
+                <button type="button" class="seg-btn" data-level="onlisans">Ön Lisans</button>
+                <button type="button" class="seg-btn active" data-level="lisans">Lisans</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="kpss-score">KPSS Puanım (ör. 84.50)</label>
+              <input id="kpss-score" class="input" type="text" inputmode="decimal" placeholder="ör. 84.52310 veya 84,52" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="prog-search">Mezuniyet Programı / Alan-Dal Ara</label>
+              <div class="prog-autocomplete">
+                <input id="prog-search" class="input" type="text" placeholder="Bölüm veya alan adı yazın..." autocomplete="off" />
+                <div id="prog-dropdown" class="prog-dropdown"></div>
+              </div>
+              <div id="prog-selected-box" class="prog-selected-box hidden">
+                <div>
+                  <strong id="prog-selected-name"></strong>
+                  <div id="prog-selected-code" style="font-size:0.75rem;opacity:0.85;"></div>
+                </div>
+                <button type="button" class="btn-link" id="clear-prog-btn">Kaldır</button>
+              </div>
+              <div id="matched-codes-box" class="matched-codes-box hidden"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="gender-select">Cinsiyet (1101 / 1103 için)</label>
+              <select id="gender-select" class="select">
+                <option value="">Belirtilmemiş (Tümü)</option>
+                <option value="E">Erkek (1101 uygun)</option>
+                <option value="K">Kadın (1103 uygun)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="license-select">Sürücü Belgesi (Otomatik Üst Sınıf Eşdeğerliği)</label>
+              <select id="license-select" class="select">
+                <option value="">Yok / Belirtilmemiş</option>
+                <option value="B">B Sınıfı</option>
+                <option value="BE">BE Sınıfı (B'yi karşılar)</option>
+                <option value="C1">C1 Sınıfı (B'yi karşılar)</option>
+                <option value="C">C Sınıfı (B, C'yi karşılar)</option>
+                <option value="CE">CE Sınıfı (B, C'yi karşılar)</option>
+                <option value="D1">D1 Sınıfı (B'yi karşılar)</option>
+                <option value="D">D Sınıfı (B, D'yi karşılar)</option>
+                <option value="DE">DE Sınıfı (B, D, DE'yi karşılar)</option>
+                <option value="G">G Sınıfı (İş Makinesi)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="yds-select">YDS / Eşdeğer İngilizce Seviyesi</label>
+              <select id="yds-select" class="select">
+                <option value="">Yok</option>
+                <option value="E">YDS E (50–59)</option>
+                <option value="D">YDS D (60–69)</option>
+                <option value="C">YDS C (70–79)</option>
+                <option value="B">YDS B (80–89)</option>
+                <option value="A">YDS A (90–100)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Belgeler, Sertifikalar ve Yaş Şartları</label>
+              <div class="check-list">
+                <label class="check-item">
+                  <input type="checkbox" id="chk-6225" />
+                  <span><b>6225:</b> MEB Bilgisayar İşletmeni Sertifikası (veya okulda bilgisayar dersi)</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-6551" />
+                  <span><b>6551:</b> Özel Güvenlik Görevlisi Kimlik Kartı</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-7205" />
+                  <span><b>7205:</b> Avukatlık Ruhsatı</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-7207" />
+                  <span><b>7207:</b> Avukatlık Ruhsatı + En az 2 yıl deneyim</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-kalorifer" />
+                  <span><b>6251 / 6297:</b> Kalorifer / Doğalgaz Ateşçiliği Sertifikası</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-it" />
+                  <span><b>7263–7289:</b> Yazılım / SQL / Java / Linux / Ağ Belgeleri</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-under30" checked />
+                  <span><b>7315 / 7328:</b> 30 yaşından gün almadım (17.12.1996 ve sonrası doğumlu)</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="chk-over21" checked />
+                  <span><b>7304:</b> 21 yaşını doldurdum (24.12.2005 ve öncesi doğumlu)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Results Column -->
+        <div>
+          <div class="stats-strip">
+            <div class="stat-card">
+              <div class="stat-label">Seçili Düzeyde İlan</div>
+              <div class="stat-val" id="stat-total-level">-</div>
+              <div class="stat-sub" id="stat-total-quota">- kontenjan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Şartlarımın Tuttuğu İlan</div>
+              <div class="stat-val" id="stat-eligible" style="color:var(--emerald);">-</div>
+              <div class="stat-sub" id="stat-eligible-quota">- kontenjan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Puanımın Yettiği / Yakın</div>
+              <div class="stat-val" id="stat-realistic" style="color:var(--primary);">-</div>
+              <div class="stat-sub">Önceki taban puana göre</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Tercih Listem</div>
+              <div class="stat-val" id="stat-mylist" style="color:var(--violet);">0 / 30</div>
+              <div class="stat-sub">ÖSYM maksimum 30 tercih</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filters-bar">
+              <div>
+                <label class="form-label" for="search-input">Kurum, Ünvan, İl, ÖSYM Kodu veya Nitelik Ara</label>
+                <input id="search-input" class="input" type="text" placeholder="ör. Mühendis, Ankara, AFAD, 4001, 302010101..." />
+              </div>
+              <div>
+                <label class="form-label" for="filter-elig">Uygunluk</label>
+                <select id="filter-elig" class="select">
+                  <option value="eligible">Başvurabileceklerim</option>
+                  <option value="all">Tüm Kadrolar (Eksikleri Göster)</option>
+                  <option value="ineligible">Sadece Eksik Şartlılar</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="filter-il">İl</label>
+                <select id="filter-il" class="select">
+                  <option value="">Tüm İller</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="filter-istihdam">İstihdam Şekli</label>
+                <select id="filter-istihdam" class="select">
+                  <option value="">Tümü</option>
+                  <option value="MEMUR">MEMUR (657/4-A)</option>
+                  <option value="SÖZLEŞMELİ PERSONEL">SÖZLEŞMELİ PERSONEL (4/B)</option>
+                  <option value="KİT SÖZLEŞMELİ PERSONEL">KİT SÖZLEŞMELİ</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="sort-by">Sıralama</label>
+                <select id="sort-by" class="select">
+                  <option value="fit">Puanıma En Uygun</option>
+                  <option value="min_asc">Önceki Taban Puan (Artan)</option>
+                  <option value="min_desc">Önceki Taban Puan (Azalan)</option>
+                  <option value="adet_desc">Kontenjan (Çoktan Aza)</option>
+                  <option value="kurum_asc">Kurum Adı (A–Z)</option>
+                  <option value="il_asc">İl Adı (A–Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filters-row-2">
+              <div class="quick-toggles">
+                <button type="button" class="chip-toggle" id="toggle-branch-only">
+                  Sadece Bölüm Özel Kadroları (4001/3001/2001 Hariç)
+                </button>
+                <button type="button" class="chip-toggle" id="toggle-score-reachable">
+                  Sadece Puanımın Yettiği / Yakın Oldukları
+                </button>
+                <button type="button" class="chip-toggle" id="toggle-no-special-warn">
+                  Ek Şartsız / Şartsız Olanlar
+                </button>
+              </div>
+              <div id="results-count-label" style="color:var(--text-muted);font-weight:600;"></div>
+            </div>
+
+            <div id="positions-list" class="positions-list"></div>
+
+            <div class="pagination">
+              <div id="page-info" style="font-size:0.83rem;color:var(--text-muted);"></div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-sm" id="prev-page-btn">← Önceki</button>
+                <button type="button" class="btn btn-sm" id="next-page-btn">Sonraki →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY PREFERENCE LIST -->
+    <section id="tab-mylist" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Tercih Listem (<span id="mylist-count-header">0</span> / 30)</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="copy-codes-btn">ÖSYM Tercih Kodlarını Kopyala</button>
+            <button type="button" class="btn btn-sm" id="export-csv-btn">CSV İndir</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clear-list-btn">Listeyi Temizle</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="mylist-alerts"></div>
+          <div id="mylist-summary" class="stats-strip" style="margin-bottom:14px;"></div>
+          <div id="mylist-items"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CODE DICTIONARY -->
+    <section id="tab-codes" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Nitelik Kodları ve Başvurma Özel Şartları Sözlüğü</h2>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:14px;">
+            <input id="dict-search" class="input" type="text" placeholder="Kod numarası (ör. 4001, 4431, 6225, 7322) veya anahtar kelime (ör. Mühendis, sürücü, vardiya)..." />
+            <select id="dict-filter" class="select">
+              <option value="all">Tüm Kodlar</option>
+              <option value="used">Sadece 2026/2 İlanlarında Kullanılanlar</option>
+              <option value="ozel">Özel Koşullar (1xxx, 6xxx, 7xxx)</option>
+              <option value="lisans">Lisans Nitelikleri (4xxx)</option>
+              <option value="onlisans">Ön Lisans Nitelikleri (3xxx)</option>
+              <option value="ortaogretim">Ortaöğretim Nitelikleri (2xxx)</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Kod</th>
+                  <th style="width:130px;">Kategori</th>
+                  <th>Resmi Açıklama &amp; Başvuru Şartları</th>
+                </tr>
+              </thead>
+              <tbody id="dict-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORICAL SCORES ARCHIVE -->
+    <section id="tab-archive" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Önceki Merkezi Atama Taban &amp; Tavan Puanları (2026/1 • 2025/2 • 2025/1)</h2>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+            <input id="arch-search" class="input" type="text" placeholder="Kurum, ünvan, il veya program kodu ara..." />
+            <select id="arch-term" class="select">
+              <option value="">Tüm Dönemler</option>
+              <option value="2026/1">KPSS-2026/1</option>
+              <option value="2025/2">KPSS-2025/2</option>
+              <option value="2025/1">KPSS-2025/1</option>
+            </select>
+            <select id="arch-level" class="select">
+              <option value="">Tüm Düzeyler</option>
+              <option value="lisans">Lisans</option>
+              <option value="onlisans">Ön Lisans</option>
+              <option value="ortaogretim">Ortaöğretim</option>
+            </select>
+            <select id="arch-sort" class="select">
+              <option value="min_asc">Taban Puan (Artan)</option>
+              <option value="min_desc">Taban Puan (Azalan)</option>
+              <option value="term_desc">Dönem (En Yeni)</option>
+            </select>
+          </div>
+          <div id="arch-count" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;"></div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dönem</th>
+                  <th>Düzey</th>
+                  <th>Kurum / İl / Teşkilat</th>
+                  <th>Ünvan</th>
+                  <th>Kont / Boş</th>
+                  <th>En Küçük (Taban)</th>
+                  <th>En Büyük (Tavan)</th>
+                </tr>
+              </thead>
+              <tbody id="arch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DETAIL DRAWER -->
+  <div id="detail-backdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <div id="drawer-kod" class="pos-kod" style="display:inline-block;margin-bottom:6px;"></div>
+          <h3 id="drawer-title" style="margin:0;font-size:1.08rem;"></h3>
+          <div id="drawer-sub" style="font-size:0.85rem;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+        <button type="button" class="btn btn-sm" id="close-drawer-btn">✕ Kapat</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
