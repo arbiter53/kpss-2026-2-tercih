@@ -1,5 +1,20 @@
 const STORAGE_PROFILE = "kpss_2026_2_profile_v1";
-const STORAGE_LIST = "kpss_2026_2_list_v1";
+const STORAGE_PERIOD = "kpss_active_period_v1";
+
+const PERIOD_CONFIG = {
+  "2026_3": {
+    file: "data/json/kpss_2026_3.json",
+    title: "KPSS-2026/3 Sağlık Bakanlığı Tercih Sistemi",
+    dates: "30 Aralık 2026 – 7 Ocak 2027",
+    sub: "ÖSYM Resmi Kılavuz (657/4-B & 663/45-A) • Nitelik Kodları • 2025/5 ve 2025/4 Sağlık Bakanlığı Taban Puanları",
+  },
+  "2026_2": {
+    file: "data/json/kpss_2026_2.json",
+    title: "KPSS-2026/2 Merkezi Atama Tercih Sistemi",
+    dates: "17–24 Aralık 2026",
+    sub: "ÖSYM Resmi Kılavuz • Nitelik Kodları • Özel Koşullar • 2026/1, 2025/2, 2025/1 Taban Puan Karşılaştırması",
+  },
+};
 
 const LICENSE_EQUIV = {
   "6506": new Set(["B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE"]),
@@ -12,6 +27,8 @@ const YDS_ORDER = { "": 0, "E": 1, "D": 2, "C": 3, "B": 4, "A": 5 };
 const YDS_REQ = { "7115": 1, "7113": 2, "7107": 5 };
 const IT_CODES = new Set(["7263", "7267", "7271", "7273", "7277", "7279", "7288", "7289"]);
 
+let CURRENT_PERIOD = "2026_3";
+const DATASETS = {};
 let DATA = null;
 let PREV_SCORES = null;
 let USED_CODES_SET = new Set();
@@ -81,20 +98,33 @@ function saveProfile() {
   localStorage.setItem(STORAGE_PROFILE, JSON.stringify(profile));
 }
 
+function getListStorageKey() {
+  return CURRENT_PERIOD === "2026_2" ? "kpss_2026_2_list_v1" : `kpss_${CURRENT_PERIOD}_list_v1`;
+}
+
 function saveMyList() {
-  localStorage.setItem(STORAGE_LIST, JSON.stringify(myList));
+  localStorage.setItem(getListStorageKey(), JSON.stringify(myList));
   updateListCounters();
+}
+
+function loadMyListForPeriod() {
+  myList = [];
+  try {
+    const l = JSON.parse(localStorage.getItem(getListStorageKey()) || "null");
+    if (Array.isArray(l)) myList = l.slice(0, 30);
+  } catch {}
 }
 
 function loadSavedState() {
   try {
+    const savedPeriod = localStorage.getItem(STORAGE_PERIOD);
+    if (savedPeriod && PERIOD_CONFIG[savedPeriod]) CURRENT_PERIOD = savedPeriod;
+  } catch {}
+  try {
     const p = JSON.parse(localStorage.getItem(STORAGE_PROFILE) || "null");
     if (p && typeof p === "object") profile = { ...profile, ...p };
   } catch {}
-  try {
-    const l = JSON.parse(localStorage.getItem(STORAGE_LIST) || "null");
-    if (Array.isArray(l)) myList = l.slice(0, 30);
-  } catch {}
+  loadMyListForPeriod();
 }
 
 function getMatchedEduCodes() {
@@ -268,9 +298,13 @@ function evaluatePosition(pos) {
   };
 }
 
+function getDatasetTerms() {
+  return (DATA && DATA.meta && DATA.meta.gecmis_donemler) || ["2026/1", "2025/2", "2025/1"];
+}
+
 function getBestRefScore(pos) {
   const g = pos.gecmis || {};
-  const terms = ["2026/1", "2025/2", "2025/1"];
+  const terms = getDatasetTerms();
 
   if (g.exact) {
     for (const t of terms) {
@@ -283,6 +317,13 @@ function getBestRefScore(pos) {
     for (const t of terms) {
       if (g.kurum_unvan[t] && g.kurum_unvan[t].min != null) {
         return { term: t, min: g.kurum_unvan[t].min, max: g.kurum_unvan[t].max, kind: "Aynı Kurum+Ünvan (Diğer İller)", exact: false };
+      }
+    }
+  }
+  if (g.il_unvan) {
+    for (const t of terms) {
+      if (g.il_unvan[t] && g.il_unvan[t].min != null) {
+        return { term: t, min: g.il_unvan[t].min, max: g.il_unvan[t].max, kind: "Aynı İl+Ünvan", exact: false };
       }
     }
   }
@@ -321,14 +362,23 @@ function populateIller() {
   const sel = document.getElementById("filter-il");
   const current = sel.value;
   const counts = {};
+  const istCounts = {};
   for (const p of DATA.positions) {
     if (p.level !== profile.level) continue;
     counts[p.il] = (counts[p.il] || 0) + 1;
+    istCounts[p.istihdam] = (istCounts[p.istihdam] || 0) + 1;
   }
   const iller = Object.keys(counts).sort((a, b) => a.localeCompare(b, "tr"));
   sel.innerHTML = `<option value="">Tüm İller (${iller.length})</option>` +
     iller.map((il) => `<option value="${escapeHtml(il)}">${escapeHtml(il)} (${counts[il]})</option>`).join("");
-  if (counts[current]) sel.value = current;
+  sel.value = counts[current] ? current : "";
+
+  const istSel = document.getElementById("filter-istihdam");
+  const currentIst = istSel.value;
+  const ists = Object.keys(istCounts).sort((a, b) => a.localeCompare(b, "tr"));
+  istSel.innerHTML = `<option value="">Tümü</option>` +
+    ists.map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${istCounts[k]})</option>`).join("");
+  istSel.value = istCounts[currentIst] ? currentIst : "";
 }
 
 function syncProfileUI() {
@@ -511,11 +561,17 @@ function renderPositionRow(pos, ev, sc) {
 
   // History rows
   const g = pos.gecmis || {};
-  const source = g.exact || g.kurum_unvan || g.unvan_genel;
+  const source = g.exact || g.kurum_unvan || g.il_unvan || g.unvan_genel;
   let histHtml = "";
   if (source) {
-    const tag = g.exact ? "Aynı Kurum+İl+Ünvan" : g.kurum_unvan ? "Kurum+Ünvan (Diğer İl)" : "Ünvan Geneli";
-    const rowsHtml = ["2026/1", "2025/2", "2025/1"]
+    const tag = g.exact
+      ? "Aynı Kurum+İl+Ünvan"
+      : g.kurum_unvan
+        ? "Kurum+Ünvan (Diğer İl)"
+        : g.il_unvan
+          ? `${pos.il} İl Geneli`
+          : "Ünvan Geneli";
+    const rowsHtml = getDatasetTerms()
       .filter((t) => source[t])
       .map((t) => {
         const d = source[t];
@@ -536,7 +592,7 @@ function renderPositionRow(pos, ev, sc) {
   } else {
     histHtml = `
       <div class="score-box">
-        <span class="badge badge-neutral">Önceki 3 atamada veri yok</span>
+        <span class="badge badge-neutral">Önceki atamalarda veri yok</span>
         <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Yeni açılan kurum/ünvan olabilir.</div>
       </div>
     `;
@@ -554,10 +610,11 @@ function renderPositionRow(pos, ev, sc) {
         </div>
         <div class="pos-kurum">${escapeHtml(pos.kurum)}</div>
         <div class="pos-meta">
-          <span>📍 <strong>${escapeHtml(pos.il)}</strong> / ${escapeHtml(pos.ilce)}</span>
+          <span>📍 <strong>${escapeHtml(pos.il)}</strong>${pos.ilce && pos.ilce !== "-" ? " / " + escapeHtml(pos.ilce) : ""}</span>
           <span>🏛 ${escapeHtml(pos.teskilat)}${pos.birim && pos.birim !== "-" ? " • " + escapeHtml(pos.birim) : ""}</span>
           ${pos.sinif ? `<span>Sınıf: ${escapeHtml(pos.sinif)} ${pos.derece ? "Der: " + escapeHtml(pos.derece) : ""}</span>` : ""}
         </div>
+        ${pos.aciklama ? `<div style="font-size:0.78rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:5px 8px;margin-bottom:7px;"><strong>Açıklama:</strong> ${escapeHtml(pos.aciklama.slice(0, 170))}${pos.aciklama.length > 170 ? "…" : ""}</div>` : ""}
         ${!ev.eligible && ev.reasons.length ? `<div style="font-size:0.79rem;color:var(--rose);margin-bottom:7px;"><strong>Uyarı:</strong> ${escapeHtml(ev.reasons.slice(0, 2).join(" • "))}</div>` : ""}
         <div class="nit-pills">${pillsHtml}</div>
       </div>
@@ -601,8 +658,8 @@ window.openDrawer = function (kod) {
   const sc = getScoreAssessment(pos);
   const inList = myList.includes(pos.kod);
 
-  document.getElementById("drawer-kod").textContent = `ÖSYM KODU: ${pos.kod} • SBB: ${pos.sbb}`;
-  document.getElementById("drawer-title").textContent = `${pos.unvan} — ${pos.il} (${pos.ilce})`;
+  document.getElementById("drawer-kod").textContent = `ÖSYM KODU: ${pos.kod} • ${CURRENT_PERIOD === "2026_3" ? "SB" : "SBB"}: ${pos.sbb}`;
+  document.getElementById("drawer-title").textContent = `${pos.unvan} — ${pos.il}${pos.ilce && pos.ilce !== "-" ? " (" + pos.ilce + ")" : ""}`;
   document.getElementById("drawer-sub").textContent = pos.kurum;
 
   const codesHtml = pos.nitelikler.map((c) => {
@@ -628,9 +685,10 @@ window.openDrawer = function (kod) {
   }).join("");
 
   const g = pos.gecmis || {};
+  const termsOrder = getDatasetTerms();
   const renderSection = (title, obj) => {
     if (!obj) return "";
-    const rows = ["2026/1", "2025/2", "2025/1"].filter((t) => obj[t]).map((t) => {
+    const rows = termsOrder.filter((t) => obj[t]).map((t) => {
       const d = obj[t];
       const entries = (d.entries || []).map((e) =>
         `<div style="font-size:0.77rem;color:var(--text-muted);margin-top:2px;">• ${escapeHtml(e.il || e.kurum)}: Kont ${e.kont}, Boş ${e.bos}, Taban <strong>${e.min != null ? e.min.toFixed(5) : "Boş"}</strong>${e.max != null ? " / Tavan " + e.max.toFixed(5) : ""}</div>`
@@ -651,6 +709,8 @@ window.openDrawer = function (kod) {
   let contractWarning = "";
   if (pos.istihdam.includes("KİT")) {
     contractWarning = `<div class="alert alert-warn"><strong>KİT Sözleşmeli Personel Uyarısı:</strong> 1/1/2027 sonrası atananlar 3 yıl geçmedikçe merkezi yerleştirmelere ve diğer kurumlara atanamaz (istisnalar hariç).</div>`;
+  } else if (pos.istihdam.includes("663/45-A")) {
+    contractWarning = `<div class="alert alert-info"><strong>Sağlık Bakanlığı Sözleşmeli Notu (657/4-B &amp; 663/45-A):</strong> Halen 657/4-B veya 663/45-A kapsamında sözleşmeli çalışanlar (kılavuzdaki istisnalar hariç) başvuramaz; sözleşmesini feshedenlerde 1 yıl bekleme süresi uygulanır.</div>`;
   } else if (pos.istihdam.includes("SÖZLEŞMELİ")) {
     contractWarning = `<div class="alert alert-info"><strong>4/B Sözleşmeli Personel Notu:</strong> Halen 4/B sözleşmeli çalışanlar aynı ünvanlı sözleşmeli pozisyonlara atanamaz; sözleşmesini feshedenler 1 yıl bekleme süresine tabidir.</div>`;
   }
@@ -662,6 +722,7 @@ window.openDrawer = function (kod) {
       <span class="badge badge-neutral">${escapeHtml(pos.teskilat)}</span>
       <span class="badge ${sc.badgeClass}">${sc.label}</span>
     </div>
+    ${pos.aciklama ? `<div class="alert alert-warn"><strong>Pozisyon Özel Açıklaması:</strong><br/>${escapeHtml(pos.aciklama)}</div>` : ""}
     ${contractWarning}
     <div style="margin-bottom:16px;">
       <button type="button" class="btn ${inList ? "btn-emerald" : "btn-primary"} btn-full" onclick="toggleMyList('${pos.kod}'); openDrawer('${pos.kod}');">
@@ -670,11 +731,12 @@ window.openDrawer = function (kod) {
     </div>
     <h3 style="font-size:0.96rem;margin:0 0 10px;">Aranan Nitelik Kodları ve Detaylı Açıklamalar</h3>
     ${codesHtml}
-    <h3 style="font-size:0.96rem;margin:18px 0 8px;">Önceki Merkezi Atama Taban &amp; Tavan Puanları</h3>
+    <h3 style="font-size:0.96rem;margin:18px 0 8px;">Önceki Yerleştirme Taban &amp; Tavan Puanları (${termsOrder.join(" • ")})</h3>
     ${renderSection("1) Aynı Kurum + İl + Ünvan", g.exact)}
     ${renderSection("2) Aynı Kurum + Ünvan (Tüm İller)", g.kurum_unvan)}
-    ${renderSection("3) Türkiye Geneli Ünvan İstatistiği", g.unvan_genel)}
-    ${!g.exact && !g.kurum_unvan && !g.unvan_genel ? `<div class="alert alert-info">Önceki 3 yerleştirmede (2026/1, 2025/2, 2025/1) eşleşen kayıt bulunamadı.</div>` : ""}
+    ${renderSection("3) Aynı İl + Ünvan (İl Geneli)", g.il_unvan)}
+    ${renderSection("4) Türkiye Geneli Ünvan İstatistiği", g.unvan_genel)}
+    ${!g.exact && !g.kurum_unvan && !g.il_unvan && !g.unvan_genel ? `<div class="alert alert-info">Önceki yerleştirmelerde eşleşen kayıt bulunamadı.</div>` : ""}
   `;
 
   document.getElementById("detail-backdrop").classList.add("open");
@@ -893,6 +955,16 @@ function setupProgramAutocomplete() {
 }
 
 function setupEvents() {
+  // Period switcher
+  document.querySelectorAll("#period-switcher .period-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.period;
+      if (pid && pid !== CURRENT_PERIOD) {
+        loadPeriod(pid);
+      }
+    });
+  });
+
   // Navigation tabs
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1043,7 +1115,7 @@ function setupEvents() {
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "kpss_2026_2_tercih_listem.csv";
+    a.download = `kpss_${CURRENT_PERIOD}_tercih_listem.csv`;
     a.click();
   });
 
@@ -1064,22 +1136,58 @@ function setupEvents() {
   document.getElementById("arch-sort").addEventListener("change", renderArchive);
 }
 
+async function loadPeriod(periodId) {
+  if (!PERIOD_CONFIG[periodId]) return;
+  CURRENT_PERIOD = periodId;
+  localStorage.setItem(STORAGE_PERIOD, periodId);
+
+  const cfg = PERIOD_CONFIG[periodId];
+  document.querySelectorAll("#period-switcher .period-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.period === periodId);
+  });
+  document.getElementById("header-title").textContent = cfg.title;
+  document.getElementById("header-dates").textContent = cfg.dates;
+  document.getElementById("header-sub").textContent = cfg.sub;
+  document.title = cfg.title;
+
+  if (!DATASETS[periodId]) {
+    document.getElementById("loading-banner").className = "alert alert-info";
+    document.getElementById("loading-banner").textContent = `${cfg.title} verileri yükleniyor...`;
+    document.getElementById("loading-banner").classList.remove("hidden");
+    const res = await fetch(cfg.file);
+    DATASETS[periodId] = await res.json();
+  }
+
+  DATA = DATASETS[periodId];
+  USED_CODES_SET = new Set();
+  for (const p of DATA.positions) {
+    for (const c of p.nitelikler) USED_CODES_SET.add(c);
+  }
+
+  loadMyListForPeriod();
+  document.getElementById("loading-banner").classList.add("hidden");
+  document.getElementById("tab-finder").classList.remove("hidden");
+
+  filters.il = "";
+  filters.istihdam = "";
+  document.getElementById("filter-il").value = "";
+  document.getElementById("filter-istihdam").value = "";
+
+  syncProfileUI();
+  populateIller();
+  updateListCounters();
+  PAGE = 1;
+  renderFinder();
+  renderMyList();
+  renderDict();
+}
+
 async function init() {
   loadSavedState();
+  setupProgramAutocomplete();
+  setupEvents();
   try {
-    const res = await fetch("data/json/kpss_2026_2.json");
-    DATA = await res.json();
-    for (const p of DATA.positions) {
-      for (const c of p.nitelikler) USED_CODES_SET.add(c);
-    }
-    document.getElementById("loading-banner").classList.add("hidden");
-    document.getElementById("tab-finder").classList.remove("hidden");
-    syncProfileUI();
-    populateIller();
-    updateListCounters();
-    setupProgramAutocomplete();
-    setupEvents();
-    renderFinder();
+    await loadPeriod(CURRENT_PERIOD);
   } catch (err) {
     document.getElementById("loading-banner").className = "alert alert-warn";
     document.getElementById("loading-banner").textContent =

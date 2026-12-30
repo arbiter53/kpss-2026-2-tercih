@@ -1,6 +1,6 @@
-# KPSS-2026/2 Merkezi Atama Tercih Sistemi
+# KPSS 2026/3 Sağlık Bakanlığı & 2026/2 Tercih Sistemi
 
-ÖSYM KPSS-2026/2 tercih kılavuzu (Ortaöğretim Tablo-1, Ön Lisans Tablo-2, Lisans Tablo-3), nitelik kodları, başvurma özel şartları ve geçmiş merkezi atamaların (2026/1, 2025/2, 2025/1) en küçük/en büyük puanlarını bir araya getiren statik web uygulaması.
+ÖSYM **KPSS-2026/3 (Sağlık Bakanlığı Sözleşmeli — 30 Aralık 2026 – 7 Ocak 2027)** ve **KPSS-2026/2 (Genel Merkezi Atama)** tercih kılavuzlarını (Ortaöğretim Tablo-1, Ön Lisans Tablo-2, Lisans Tablo-3), nitelik kodlarını, başvurma özel şartlarını ve geçmiş yerleştirme puanlarını (`2026/2`, `2026/1`, `2025/5`, `2025/4`, `2025/2`, `2025/1`) bir araya getiren statik web uygulaması.
 
 ## Özellikler
 - **Aday Profili & Otomatik Uygunluk:** Öğrenim düzeyi, mezuniyet programı/alan-dal, KPSS puanı, cinsiyet, sürücü belgesi eşdeğerliği, YDS seviyesi, sertifikalar ve yaş şartlarına göre filtreleme.

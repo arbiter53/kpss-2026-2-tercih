@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KPSS-2026/2 Merkezi Atama Tercih Sistemi</title>
+  <title>KPSS 2026/3 Sağlık Bakanlığı &amp; 2026/2 Tercih Sistemi</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,10 +11,20 @@
     <div class="topbar-inner">
       <div class="brand">
         <h1>
-          KPSS-2026/2 Tercih Sistemi
-          <span class="pill-live">17–24 Aralık 2026</span>
+          <span id="header-title">KPSS-2026/3 Sağlık Bakanlığı Tercih Sistemi</span>
+          <span class="pill-live" id="header-dates">30 Aralık 2026 – 7 Ocak 2027</span>
         </h1>
-        <p>ÖSYM Resmi Kılavuz • Nitelik Kodları • Özel Koşullar • 2026/1, 2025/2, 2025/1 Taban Puan Karşılaştırması</p>
+        <p id="header-sub">ÖSYM Resmi Kılavuz • Nitelik Kodları • Özel Koşullar • 2025/5 ve 2025/4 Sağlık Bakanlığı Taban Puanları</p>
+      </div>
+      <div class="period-switcher" id="period-switcher" role="group" aria-label="Atama Dönemi Seçimi">
+        <button type="button" class="period-btn active" data-period="2026_3">
+          <strong>KPSS-2026/3</strong>
+          <span>Sağlık Bakanlığı (Aktif)</span>
+        </button>
+        <button type="button" class="period-btn" data-period="2026_2">
+          <strong>KPSS-2026/2</strong>
+          <span>Genel Merkezi Atama</span>
+        </button>
       </div>
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="finder">Kadro &amp; Tercih Bulucu</button>
@@ -29,7 +39,7 @@
 
   <main class="container">
     <div id="loading-banner" class="alert alert-info">
-      Veriler yükleniyor... (KPSS-2026/2 kadroları, nitelik kodları ve geçmiş atama puanları)
+      Veriler yükleniyor... (KPSS kadroları, nitelik kodları ve geçmiş atama puanları)
     </div>
 
     <!-- TAB 1: FINDER -->
@@ -275,7 +285,7 @@
             <input id="dict-search" class="input" type="text" placeholder="Kod numarası (ör. 4001, 4431, 6225, 7322) veya anahtar kelime (ör. Mühendis, sürücü, vardiya)..." />
             <select id="dict-filter" class="select">
               <option value="all">Tüm Kodlar</option>
-              <option value="used">Sadece 2026/2 İlanlarında Kullanılanlar</option>
+              <option value="used">Sadece Seçili Dönem İlanlarında Kullanılanlar</option>
               <option value="ozel">Özel Koşullar (1xxx, 6xxx, 7xxx)</option>
               <option value="lisans">Lisans Nitelikleri (4xxx)</option>
               <option value="onlisans">Ön Lisans Nitelikleri (3xxx)</option>
@@ -302,16 +312,19 @@
     <section id="tab-archive" class="hidden">
       <div class="card">
         <div class="card-header">
-          <h2>Önceki Merkezi Atama Taban &amp; Tavan Puanları (2026/1 • 2025/2 • 2025/1)</h2>
+          <h2>Önceki Yerleştirme Taban &amp; Tavan Puanları Arşivi</h2>
         </div>
         <div class="card-body">
           <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
             <input id="arch-search" class="input" type="text" placeholder="Kurum, ünvan, il veya program kodu ara..." />
             <select id="arch-term" class="select">
               <option value="">Tüm Dönemler</option>
-              <option value="2026/1">KPSS-2026/1</option>
-              <option value="2025/2">KPSS-2025/2</option>
-              <option value="2025/1">KPSS-2025/1</option>
+              <option value="2026/2">KPSS-2026/2 (Genel Merkezi)</option>
+              <option value="2026/1">KPSS-2026/1 (Genel Merkezi)</option>
+              <option value="2025/5">KPSS-2025/5 (Sağlık Bakanlığı)</option>
+              <option value="2025/4">KPSS-2025/4 (Sağlık Bakanlığı)</option>
+              <option value="2025/2">KPSS-2025/2 (Genel Merkezi)</option>
+              <option value="2025/1">KPSS-2025/1 (Genel Merkezi)</option>
             </select>
             <select id="arch-level" class="select">
               <option value="">Tüm Düzeyler</option>
@@ -349,7 +362,7 @@
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>KPSS-2026/2 Merkezi Atama Tercih Sistemi • Veriler ÖSYM resmi kılavuz ve yerleştirme tablolarından derlenmiştir.</span>
+      <span>KPSS-2026/2 &amp; KPSS-2026/3 (Sağlık Bakanlığı) Tercih Sistemi • Veriler ÖSYM resmi kılavuz ve yerleştirme tablolarından derlenmiştir.</span>
       <span class="dev-badge">Developer: <strong>Ömer Topçu</strong></span>
     </div>
   </footer>
